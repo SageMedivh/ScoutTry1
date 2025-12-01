@@ -18,10 +18,17 @@ import com.example.controltareasdocente.domain.model.Task
 @Composable
 fun TeacherTaskListScreen(
     teacherId: String,
+    groupId: String?,
+    subjectId: String?,
     viewModel: TeacherViewModel,
     onTaskSelected: (Task) -> Unit
 ) {
-    val tasks by viewModel.getTasksForTeacher(teacherId).collectAsState()
+    viewModel.observeTeacher(teacherId)
+    viewModel.updateSelection(groupId, subjectId)
+    val uiState by viewModel.uiState.collectAsState()
+    val tasks = uiState.tasks.filter { task ->
+        (groupId == null || task.groupId == groupId) && (subjectId == null || task.subjectId == subjectId)
+    }
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
         Text(text = "Tareas creadas")

@@ -23,8 +23,10 @@ fun ParentHomeScreen(
     onStudentSelected: (Student) -> Unit,
     onTaskSelected: (Task, Student) -> Unit
 ) {
-    val students by viewModel.getStudents(parentId).collectAsState()
-    val selectedStudent by viewModel.selectedStudent.collectAsState()
+    viewModel.observeParent(parentId)
+    val uiState by viewModel.uiState.collectAsState()
+    val students = uiState.students
+    val selectedStudent = uiState.selectedStudent
     val tasksState by viewModel.getTasksForSelectedStudent().collectAsState()
 
     Column(modifier = Modifier.padding(16.dp)) {

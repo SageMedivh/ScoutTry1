@@ -26,8 +26,10 @@ fun TeacherHomeScreen(
     onOpenTaskList: (Group, Subject) -> Unit,
     onCreateTask: (Group, Subject) -> Unit
 ) {
-    val groups by viewModel.getGroups(teacherId).collectAsState()
-    val subjects by viewModel.getSubjects(teacherId).collectAsState()
+    viewModel.observeTeacher(teacherId)
+    val uiState by viewModel.uiState.collectAsState()
+    val groups = uiState.groups
+    val subjects = uiState.subjects
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
         Text(text = "Grupos asignados")

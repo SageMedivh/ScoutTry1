@@ -2,6 +2,8 @@ package com.example.controltareasdocente.presentation.teacher
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.controltareasdocente.domain.model.Group
+import com.example.controltareasdocente.domain.model.Subject
 import com.example.controltareasdocente.domain.model.Task
 import com.example.controltareasdocente.domain.model.TaskStatus
 import com.example.controltareasdocente.domain.model.TaskStatusType
@@ -17,6 +19,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @HiltViewModel
@@ -28,28 +31,35 @@ class TeacherViewModel @Inject constructor(
     private val taskRepository: TaskRepository
 ) : ViewModel() {
 
-    private val _selectedGroupId = MutableStateFlow<String?>(null)
-    val selectedGroupId = _selectedGroupId.asStateFlow()
+    private val _uiState = MutableStateFlow(TeacherUiState())
+    val uiState: StateFlow<TeacherUiState> = _uiState.asStateFlow()
 
-    private val _selectedSubjectId = MutableStateFlow<String?>(null)
-    val selectedSubjectId = _selectedSubjectId.asStateFlow()
-
-    fun getGroups(teacherId: String) = getTeacherGroupsUseCase(teacherId)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-
-    fun getSubjects(teacherId: String) = getTeacherSubjectsUseCase(teacherId)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-
-    fun getTasksForTeacher(teacherId: String) = taskRepository.getTasksForTeacher(teacherId)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    fun observeTeacher(teacherId: String) {
+        if (_uiState.value.initialized) return
+        _uiState.update { it.copy(initialized = true, loading = true) }
+        viewModelScope.launch {
+            getTeacherGroupsUseCase(teacherId).collect { groups ->
+                _uiState.update { it.copy(groups = groups, loading = false) }
+            }
+        }
+        viewModelScope.launch {
+            getTeacherSubjectsUseCase(teacherId).collect { subjects ->
+                _uiState.update { it.copy(subjects = subjects, loading = false) }
+            }
+        }
+        viewModelScope.launch {
+            taskRepository.getTasksForTeacher(teacherId).collect { tasks ->
+                _uiState.update { it.copy(tasks = tasks, loading = false) }
+            }
+        }
+    }
 
     fun getTaskStatuses(taskId: String): StateFlow<List<TaskStatus>> =
         taskRepository.getTaskStatusesForTask(taskId)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun updateSelection(groupId: String?, subjectId: String?) {
-        _selectedGroupId.value = groupId
-        _selectedSubjectId.value = subjectId
+        _uiState.update { current -> current.copy(selectedGroupId = groupId, selectedSubjectId = subjectId) }
     }
 
     fun createTask(task: Task, groupId: String, parentIds: List<String>) {

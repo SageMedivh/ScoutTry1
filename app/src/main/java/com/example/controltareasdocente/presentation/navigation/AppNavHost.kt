@@ -71,6 +71,8 @@ fun AppNavHost(
             val teacherId = currentUser?.id ?: ""
             TeacherTaskListScreen(
                 teacherId = teacherId,
+                groupId = backStackEntry.arguments?.getString("groupId"),
+                subjectId = backStackEntry.arguments?.getString("subjectId"),
                 viewModel = teacherViewModel,
                 onTaskSelected = { task ->
                     navController.navigate(NavRoutes.TeacherTaskDetail.createRoute(task.id))
