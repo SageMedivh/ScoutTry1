@@ -1,0 +1,2 @@
+# Scout App
+Proyecto inicial.
